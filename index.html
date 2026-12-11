@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12263F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="المذاكرة">
+<title>خطة المذاكرة</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14212b;--mute:#5b6b78;--line:#d5dce2;--acc:#1f5fa8;--ok:#2e7d5b;--rev:#b85a14;--now:#fff4d6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1820;--card:#17232d;--ink:#e6edf2;--mute:#93a4b1;--line:#2a3b48;--acc:#6aa8ea;--ok:#5cc79a;--rev:#f0a066;--now:#3a3218}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:1.35rem;margin:8px 0 2px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:.92rem}
+.total{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;scrollbar-width:thin}
+.tab{flex:0 0 auto;min-width:78px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:.85rem;cursor:pointer;text-align:center;line-height:1.35}
+.tab b{display:block;font-size:1rem}
+.tab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.tab small{display:block;opacity:.85}
+.tab:focus-visible,.blk:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:6px 2px 8px}
+.head h2{font-size:1.1rem;margin:0}
+.head span{color:var(--mute);font-size:.85rem}
+.note{font-size:.85rem;color:var(--mute);margin:0 2px 10px}
+.blk{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-inline-start:5px solid var(--acc);border-radius:10px;padding:11px 12px;margin-bottom:8px;cursor:pointer}
+.blk.rev{border-inline-start-color:var(--rev)}
+.blk.now{background:var(--now)}
+.blk input{width:22px;height:22px;margin-top:4px;accent-color:var(--ok);flex:0 0 auto}
+.t{font-size:.82rem;color:var(--mute);direction:ltr;text-align:right}
+.ref{font-weight:700;direction:rtl}
+.topic{color:var(--ink)}
+.blk.done .ref,.blk.done .topic{text-decoration:line-through;color:var(--mute)}
+.brk{text-align:center;color:var(--mute);font-size:.8rem;margin:-2px 0 6px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.tools button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:.85rem;cursor:pointer}.tools button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}#toast{position:fixed;inset-inline:14px;top:calc(12px + env(safe-area-inset-top,0px));background:#12263F;color:#fff;border-radius:10px;padding:12px 14px;display:none;z-index:9;box-shadow:0 4px 14px #0006}
+button.reset{margin-top:18px;background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>خطة مذاكرة OV010 و OV100</h1>
+<p class="sub">من السبت 12 ديسمبر لحد السبت 19 ديسمبر · 10:00 صباحًا – 23:30</p>
+<div class="total"><span id="tt"></span><div class="bar"><i id="tb"></i></div></div>
+<div class="tools"><button id="bn" aria-pressed="false">🔔 فعّل التنبيهات</button><button id="bs" aria-pressed="true">🔊 الصوت شغال</button><button id="bw" aria-pressed="false">📱 خلّي الشاشة منوّرة</button></div>
+<p class="note">التنبيهات بتوصل وقت بداية كل بلوك طول ما الصفحة مفتوحة. على الموبايل سيب الصفحة مفتوحة وفعّل "خلّي الشاشة منوّرة".</p>
+<div id="toast" role="status"></div>
+<div class="tabs" id="tabs" role="tablist"></div>
+<div id="day"></div>
+<button class="reset" id="reset">مسح كل علامات الإنجاز</button>
+</div>
+<script>
+const R="مراجعة ",Q="اكتب أهم 5 حاجات من دماغك، واختبر نفسك";
+const T=["10:00 – 11:30","12:00 – 13:30","14:30 – 16:00","16:30 – 18:00","18:30 – 20:00","20:30 – 22:00","22:30 – 23:30"];
+const D=[
+{n:"السبت",d:12,h:"OV010: الفهم والمراقبة",b:[["OV010 ص 3–6","OWS و EWS والسيستم"],["OV010 ص 7–9","OPH و Domain Controller و Database"],["OV010 ص 10–11","وظايف الكنترولر و OCR161"],["OV010 ص 12–14","OCR400 والبورتات"],["OV010 ص 15–17","كروت الـ O/I وباقي الكنترولر"],["OV010 ص 18–20","الشبكة (Ovation Network)"],[Q,"",1]]},
+{n:"الأحد",d:13,h:"OV010: الفهم والمراقبة",b:[["OV010 ص 21–23","نظام الـ Alarms (١)"],["OV010 ص 24–26","نظام الـ Alarms (٢)"],["OV010 ص 27–32","Control Diagrams و Process Diagrams"],["OV010 ص 33–36","الـ Trends"],["OV010 ص 37–44","Point Review و Point Information"],["OV010 ص 45 لحد الآخر","Point Viewer و Error Log و Module 9"],[R+"OV010 كله","من ملخصاتك، من غير كتاب",1]]},
+{n:"الاثنين",d:14,h:"بداية OV100",b:[["OV100 ص 3–6","مكونات السيستم، الكنترولر، OCR161"],["OV100 ص 7–8","LEDs و OCR400"],["OV100 ص 9–10","عنوان الـ O/I (وحل مثال D)"],["OV100 ص 11–13","Record Types والبحث في Point Info"],["OV100 ص 14–16","Point Review وتعديل الـ Attributes"],[R+"OV100 ص 3–16","اقفل الكتاب وراجع اللي ذاكرته النهارده",1],[Q,"",1]]},
+{n:"الثلاثاء",d:15,h:"OV100",b:[["OV100 ص 17–18","Alarm Priority و Characteristics و Developer Studio"],["OV100 ص 19–21","توصيات الـ Load وحركة البيانات"],["OV100 ص 22–23","الإدخال (Digital Points)"],["OV100 ص 24","Digital: LED"],["OV100 ص 25","Digital: Switches"],[R+"OV100 ص 17–25","Digital و Developer Studio",1],[Q,"",1]]},
+{n:"الأربعاء",d:16,h:"OV100",b:[["OV100 ص 26–27","Analog Points"],["OV100 ص 28","Analog: Meters"],["OV100 ص 29","Analog: Pots"],["OV100 ص 30–31","إضافة I/O Module"],["OV100 ص 32–33","Thermocouple Module و Module Point"],[R+"OV100 ص 26–33","Analog و Module",1],[Q,"",1]]},
+{n:"الخميس",d:17,h:"OV100",b:[["OV100 ص 34","نقطة CJC"],["OV100 ص 35–36","Thermocouple والتوصيل وألوان الأسلاك"],["OV100 ص 37–38","RTD Module ونقطة RTD"],["OV100 ص 39","Sensor Calibrate (١)"],["OV100 ص 40–42","Reconcile و Calc Coeff"],[R+"OV100 ص 34–42","Sensor Calibrate و RTD و Thermocouple",1],[Q,"",1]]},
+{n:"الجمعة",d:18,h:"OV100 ثم مراجعة",b:[["OV100 ص 43–44","Packed Points"],["OV100 ص 45–47","Packed في Point Info و Developer Studio والتمرين"],[R+"OV100 ص 3–21","السيستم والكنترولر و Developer Studio",1],[R+"OV100 ص 22–33","Digital و Analog و Module",1],[R+"OV100 ص 34–47","Thermocouple و RTD و Packed",1],[R+"سريعة OV010 ص 3–36","عشان ما تنساهوش",1],["اكتب ملخص OV100 كله من غير كتاب","",1]]},
+{n:"السبت",d:19,h:"المراجعة الشاملة",b:[[R+"OV010 ص 3–20","السيستم والـ Drops والكنترولر والشبكة",1],[R+"OV010 ص 21–36","Alarms و Diagrams و Trends",1],[R+"OV010 ص 37 للآخر","Point Info و Review و Viewer و Error Log",1],[R+"OV100 ص 3–21","السيستم والكنترولر و Developer Studio",1],[R+"OV100 ص 22–36","Digital و Analog و Module و Thermocouple",1],[R+"OV100 ص 37–47","Sensor Calibrate و RTD و Packed",1],["اختبر نفسك في نقط ضعفك، وبعدها ارتاح","",1]]}
+];
+const KEY="ov-plan-v1";let S={};try{S=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const now=new Date(),inPlan=now.getFullYear()===2026&&now.getMonth()===11&&now.getDate()>=12&&now.getDate()<=19;
+let cur=inPlan?now.getDate()-12:0;
+const $=id=>document.getElementById(id);
+function nowIdx(){const m=now.getHours()*60+now.getMinutes(),s=[600,720,870,990,1110,1230,1350],e=[690,810,960,1080,1200,1320,1410];return s.findIndex((x,i)=>m>=x-30&&m<e[i])}
+function count(i){const n=D[i].b.length;let c=0;for(let j=0;j<n;j++)if(S[i+"-"+j])c++;return[c,n]}
+function render(){
+ let tc=0,tn=0;D.forEach((_,i)=>{const[c,n]=count(i);tc+=c;tn+=n});
+ $("tt").textContent="خلصت "+tc+" من "+tn+" بلوك";$("tb").style.width=(tc/tn*100)+"%";
+ $("tabs").innerHTML="";
+ D.forEach((x,i)=>{const[c,n]=count(i),b=document.createElement("button");b.className="tab";b.setAttribute("role","tab");b.setAttribute("aria-selected",i===cur);
+  b.innerHTML="<b>"+x.n+" "+x.d+"</b><small>"+c+"/"+n+"</small>";b.onclick=()=>{cur=i;render()};$("tabs").appendChild(b)});
+ const x=D[cur],box=$("day");box.innerHTML="";
+ box.insertAdjacentHTML("beforeend","<div class='head'><h2>"+x.n+" "+x.d+" ديسمبر</h2><span>"+x.h+"</span></div><p class='note'>راحة نص ساعة بين كل بلوك · وقفة الأكل 13:30 – 14:30</p>");
+ const ni=inPlan&&cur===now.getDate()-12?nowIdx():-1;
+ x.b.forEach((b,j)=>{const k=cur+"-"+j,l=document.createElement("label");
+  l.className="blk"+(b[2]?" rev":"")+(S[k]?" done":"")+(j===ni?" now":"");
+  l.innerHTML="<input type='checkbox' "+(S[k]?"checked":"")+"><div><div class='t'>"+T[j]+(j===ni?" · دلوقتي":"")+"</div><div class='ref'>"+b[0]+"</div>"+(b[1]?"<div class='topic'>"+b[1]+"</div>":"")+"</div>";
+  l.querySelector("input").onchange=e=>{S[k]=e.target.checked;if(!S[k])delete S[k];save();render()};
+  box.appendChild(l);
+  if(j===2)box.insertAdjacentHTML("beforeend","");});
+}
+$("reset").onclick=()=>{if(confirm("تمسح كل العلامات؟")){S={};save();render()}};
+render();
+const ST=[600,720,870,990,1110,1230,1350],fired={};let snd=true,lock=null;
+function beep(){if(!snd)return;try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.3,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.8);o.start();o.stop(a.currentTime+.8)}catch(e){}}
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",8000)}
+function tick(){const d=new Date();if(!(d.getFullYear()===2026&&d.getMonth()===11&&d.getDate()>=12&&d.getDate()<=19))return;
+ const i=d.getDate()-12,m=d.getHours()*60+d.getMinutes(),j=ST.indexOf(m),k=i+"-"+j;if(j<0||fired[k])return;fired[k]=1;
+ const b=D[i].b[j],body=b[0]+(b[1]?" — "+b[1]:"");beep();toast("بدأ البلوك: "+body);
+ if("Notification"in window&&Notification.permission==="granted")try{new Notification("بدأ البلوك "+T[j],{body})}catch(e){}}
+setInterval(tick,15000);
+function syncBell(){$("bn").setAttribute("aria-pressed",("Notification"in window)&&Notification.permission==="granted")}
+$("bn").onclick=()=>{if(!("Notification"in window)){toast("المتصفح ده مش بيدعم الإشعارات، هتوصلك رسالة جوه الصفحة بس.");return}Notification.requestPermission().then(syncBell)};
+$("bs").onclick=()=>{snd=!snd;$("bs").setAttribute("aria-pressed",snd);$("bs").textContent=snd?"🔊 الصوت شغال":"🔇 الصوت مقفول";if(snd)beep()};
+async function wl(){try{lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}catch(e){}}
+$("bw").onclick=async()=>{if(lock){await lock.release();lock=null;$("bw").setAttribute("aria-pressed",false)}else{if(!("wakeLock"in navigator)){toast("المتصفح ده مش بيدعم إبقاء الشاشة منوّرة.");return}await wl();$("bw").setAttribute("aria-pressed",!!lock)}};
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&$("bw").getAttribute("aria-pressed")==="true"&&!lock)wl()});
+syncBell();
+</script>
+</body>
+</html>
