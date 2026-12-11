@@ -7,6 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="المذاكرة">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>خطة المذاكرة</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
 <style>
@@ -109,6 +112,7 @@ async function wl(){try{lock=await navigator.wakeLock.request("screen");lock.add
 $("bw").onclick=async()=>{if(lock){await lock.release();lock=null;$("bw").setAttribute("aria-pressed",false)}else{if(!("wakeLock"in navigator)){toast("المتصفح ده مش بيدعم إبقاء الشاشة منوّرة.");return}await wl();$("bw").setAttribute("aria-pressed",!!lock)}};
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&$("bw").getAttribute("aria-pressed")==="true"&&!lock)wl()});
 syncBell();
+if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body>
 </html>
